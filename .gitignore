@@ -32,3 +32,8 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# AI Docs
+ai-docs/
+CLAUDE.md
+AGENT.md
