@@ -191,6 +191,7 @@ private fun MonthlyBarChart(
     val maxCumulative = cumulativeData.maxOrNull()?.coerceAtLeast(1) ?: 1
     val gap = 8.dp
     val countTextHeight = 18.dp
+    val yearLabelHeight = 14.dp
 
     val primaryColor = MaterialTheme.colorScheme.primary
     val tertiaryColor = MaterialTheme.colorScheme.tertiary
@@ -211,11 +212,10 @@ private fun MonthlyBarChart(
                 val barHeight = (chartBarHeight * barFraction).coerceAtLeast(2.dp)
                 val spacerHeight = (chartBarHeight * (1f - barFraction)).coerceAtLeast(0.dp)
                 val isSelected = selectedPeriod == item.month
+                val previousMonth = data.getOrNull(index - 1)?.month
+                val yearMarker = if (isMonthly) buildYearMarkerLabel(item.month, previousMonth) else null
                 val shortLabel = when {
-                    isMonthly -> {
-                        val previousMonth = data.getOrNull(index - 1)?.month
-                        buildMonthlyTickLabel(item.month, previousMonth)
-                    }
+                    isMonthly -> buildMonthlyTickLabel(item.month)
                     item.month.length == 4 -> "${item.month}年"
                     else -> item.month
                 }
@@ -226,6 +226,12 @@ private fun MonthlyBarChart(
                         .clickable { onPeriodTap(item) },
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Text(
+                        text = yearMarker ?: "",
+                        fontSize = 9.sp,
+                        color = onSurfaceVariantColor,
+                        modifier = Modifier.height(yearLabelHeight)
+                    )
                     Text(
                         text = item.count.toString(),
                         fontSize = 11.sp,
@@ -271,7 +277,7 @@ private fun MonthlyBarChart(
                 val barWidthPx = barWidth.toPx()
                 val gapPx = gap.toPx()
                 val chartHeightPx = chartBarHeight.toPx()
-                val topOffsetPx = countTextHeight.toPx()
+                val topOffsetPx = countTextHeight.toPx() + yearLabelHeight.toPx()
 
                 val points = cumulativeData.mapIndexed { i, cumulative ->
                     val centerX = i * (barWidthPx + gapPx) + barWidthPx / 2
@@ -334,12 +340,17 @@ private fun buildMonthlyPeriodLabel(data: List<MonthlyBookCount>): String {
     return if (start == end) start else "$start〜$end"
 }
 
-private fun buildMonthlyTickLabel(month: String, previousMonth: String?): String {
+private fun buildMonthlyTickLabel(month: String): String {
     val parsed = parseYearMonth(month) ?: return month
-    val (year, monthNumber) = parsed
-    val monthLabel = "${monthNumber.toIntOrNull() ?: monthNumber}月"
+    val (_, monthNumber) = parsed
+    return "${monthNumber.toIntOrNull() ?: monthNumber}月"
+}
+
+private fun buildYearMarkerLabel(month: String, previousMonth: String?): String? {
+    val parsed = parseYearMonth(month) ?: return null
+    val (year, _) = parsed
     val previousYear = parseYearMonth(previousMonth ?: "")?.first
-    return if (previousYear != year) "$year\n$monthLabel" else monthLabel
+    return if (previousYear != year) year else null
 }
 
 private fun formatYearMonthSlash(value: String): String {
