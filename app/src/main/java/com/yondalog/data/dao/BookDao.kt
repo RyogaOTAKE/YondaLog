@@ -79,4 +79,26 @@ interface BookDao {
         """
     )
     suspend fun getFinishedBooksByMonth(): List<MonthlyBookCount>
+
+    @Query(
+        """
+        SELECT *
+        FROM books
+        WHERE finishedAt IS NOT NULL
+          AND strftime('%Y-%m', finishedAt / 1000, 'unixepoch') = :month
+        ORDER BY finishedAt DESC
+        """
+    )
+    suspend fun getFinishedBooksForMonth(month: String): List<BookEntity>
+
+    @Query(
+        """
+        SELECT *
+        FROM books
+        WHERE finishedAt IS NOT NULL
+          AND strftime('%Y', finishedAt / 1000, 'unixepoch') = :year
+        ORDER BY finishedAt DESC
+        """
+    )
+    suspend fun getFinishedBooksForYear(year: String): List<BookEntity>
 }

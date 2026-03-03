@@ -40,4 +40,6 @@ interface ReadingLogRepository {
     suspend fun importKindleBooks(items: List<KindleItem>): Int
     suspend fun mergeBooksBySeries(): Int
     suspend fun getFinishedBooksByMonth(): List<MonthlyBookCount>
+    suspend fun getFinishedBooksForMonth(month: String): List<BookEntity>
+    suspend fun getFinishedBooksForYear(year: String): List<BookEntity>
 }

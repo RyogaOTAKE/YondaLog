@@ -360,6 +360,14 @@ class ReadingLogRepositoryImpl @Inject constructor(
         bookDao.getFinishedBooksByMonth()
     }
 
+    override suspend fun getFinishedBooksForMonth(month: String): List<BookEntity> = withContext(Dispatchers.IO) {
+        bookDao.getFinishedBooksForMonth(month)
+    }
+
+    override suspend fun getFinishedBooksForYear(year: String): List<BookEntity> = withContext(Dispatchers.IO) {
+        bookDao.getFinishedBooksForYear(year)
+    }
+
     private suspend fun recordLocalChange(now: Long) {
         syncSettingsStore.markDirty(now)
         syncManager.enqueueForLocalChange()
