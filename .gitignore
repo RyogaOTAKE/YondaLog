@@ -37,3 +37,11 @@ google-services.json
 ai-docs/
 CLAUDE.md
 AGENT.md
+
+# Local agent notes / temp instruction files
+AGENTS.md
+修正指示.md
+
+# macOS finder metadata
+.DS_Store
+**/.DS_Store
