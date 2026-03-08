@@ -257,11 +257,7 @@ class ReadingLogRepositoryImpl @Inject constructor(
         seriesGroups.forEach { (seriesTitle, groupItems) ->
             if (bookDao.findByTitle(seriesTitle) != null) return@forEach
             val statuses = groupItems.map { if (it.readStatus == "READ") BookStatus.FINISHED else BookStatus.UNREAD }
-            val status = when {
-                statuses.any { it == BookStatus.READING } -> BookStatus.READING
-                statuses.all { it == BookStatus.FINISHED } -> BookStatus.FINISHED
-                else -> BookStatus.UNREAD
-            }
+            val status = resolveMergedStatus(statuses)
             val createdAt = groupItems.mapNotNull { if (it.acquiredTime > 0) it.acquiredTime else null }.minOrNull() ?: now
             val author = groupItems.firstOrNull { !it.authors.isNullOrBlank() }?.authors
             val book = BookEntity(
@@ -320,11 +316,7 @@ class ReadingLogRepositoryImpl @Inject constructor(
 
                 // マージ後のステータスを決定
                 val statuses = books.map { it.status }
-                val mergedStatus = when {
-                    statuses.any { it == BookStatus.READING } -> BookStatus.READING
-                    statuses.all { it == BookStatus.FINISHED } -> BookStatus.FINISHED
-                    else -> BookStatus.UNREAD
-                }
+                val mergedStatus = resolveMergedStatus(statuses)
                 val finishedAt = if (mergedStatus == BookStatus.FINISHED) {
                     books.mapNotNull { it.finishedAt }.maxOrNull() ?: now
                 } else null
@@ -371,5 +363,13 @@ class ReadingLogRepositoryImpl @Inject constructor(
     private suspend fun recordLocalChange(now: Long) {
         syncSettingsStore.markDirty(now)
         syncManager.enqueueForLocalChange()
+    }
+
+    private fun resolveMergedStatus(statuses: List<BookStatus>): BookStatus = when {
+        statuses.any { it == BookStatus.READING } -> BookStatus.READING
+        statuses.all { it == BookStatus.FINISHED } -> BookStatus.FINISHED
+        statuses.any { it == BookStatus.UNREAD } -> BookStatus.UNREAD
+        statuses.any { it == BookStatus.CONSIDERING_PURCHASE } -> BookStatus.CONSIDERING_PURCHASE
+        else -> BookStatus.UNREAD
     }
 }
