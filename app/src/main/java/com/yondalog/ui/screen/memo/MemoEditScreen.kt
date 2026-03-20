@@ -62,6 +62,7 @@ fun MemoEditScreen(
             body = uiState.body,
             onBack = onBack,
             onEnterEdit = { isEditing.value = true },
+            onDelete = { viewModel.delete(onDeleted) },
             onShowRelatedBooks = onShowRelatedBooks,
             onRequestAddRelatedBooks = {
                 showSelectionDialogOnEnter.value = true
@@ -78,6 +79,7 @@ private fun MemoReadOnlyScreen(
     body: String,
     onBack: () -> Unit,
     onEnterEdit: () -> Unit,
+    onDelete: () -> Unit,
     onShowRelatedBooks: () -> Unit,
     onRequestAddRelatedBooks: () -> Unit
 ) {
@@ -115,6 +117,13 @@ private fun MemoReadOnlyScreen(
                             onClick = {
                                 menuExpanded.value = false
                                 onRequestAddRelatedBooks()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("削除") },
+                            onClick = {
+                                menuExpanded.value = false
+                                onDelete()
                             }
                         )
                     }

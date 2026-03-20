@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -98,12 +97,7 @@ fun MemoFormScreen(
                     }
                 },
                 actions = {
-                    if (onDelete != null) {
-                        IconButton(onClick = onDelete) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete")
-                        }
-                    }
-                    if (selectionMode == BookSelectionMode.DIALOG) {
+                    if (selectionMode == BookSelectionMode.DIALOG || onDelete != null) {
                         IconButton(onClick = { menuExpanded.value = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Menu")
                         }
@@ -111,21 +105,32 @@ fun MemoFormScreen(
                             expanded = menuExpanded.value,
                             onDismissRequest = { menuExpanded.value = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("関連本を表示") },
-                                onClick = {
-                                    menuExpanded.value = false
-                                    onShowRelatedBooks?.invoke()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("関連本の追加") },
-                                onClick = {
-                                    menuExpanded.value = false
-                                    selectionQuery = ""
-                                    showSelectionDialog.value = true
-                                }
-                            )
+                            if (selectionMode == BookSelectionMode.DIALOG) {
+                                DropdownMenuItem(
+                                    text = { Text("関連本を表示") },
+                                    onClick = {
+                                        menuExpanded.value = false
+                                        onShowRelatedBooks?.invoke()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("関連本の追加") },
+                                    onClick = {
+                                        menuExpanded.value = false
+                                        selectionQuery = ""
+                                        showSelectionDialog.value = true
+                                    }
+                                )
+                            }
+                            if (onDelete != null) {
+                                DropdownMenuItem(
+                                    text = { Text("削除") },
+                                    onClick = {
+                                        menuExpanded.value = false
+                                        onDelete()
+                                    }
+                                )
+                            }
                         }
                     }
                     IconButton(onClick = onSave, enabled = !uiState.isSaving) {
