@@ -18,6 +18,7 @@ fun MemoAddScreen(
         uiState = uiState,
         onBack = onBack,
         onBodyChange = viewModel::updateBody,
+        onSelectTag = viewModel::selectTag,
         onToggleBook = viewModel::toggleBookSelection,
         onSave = { viewModel.save(onSaved) },
         selectionMode = BookSelectionMode.DIALOG

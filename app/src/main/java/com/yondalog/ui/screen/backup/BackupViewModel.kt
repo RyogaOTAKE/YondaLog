@@ -28,6 +28,11 @@ data class SyncUiState(
     val hasFile: Boolean = false
 )
 
+data class TagSettingsUiState(
+    val tags: List<String> = emptyList(),
+    val newTagName: String = ""
+)
+
 @HiltViewModel
 class BackupViewModel @Inject constructor(
     private val repository: ReadingLogRepository,
@@ -42,10 +47,18 @@ class BackupViewModel @Inject constructor(
     private val _syncUiState = MutableStateFlow(SyncUiState())
     val syncUiState: StateFlow<SyncUiState> = _syncUiState
 
+    private val _tagSettingsUiState = MutableStateFlow(TagSettingsUiState())
+    val tagSettingsUiState: StateFlow<TagSettingsUiState> = _tagSettingsUiState
+
     init {
         viewModelScope.launch {
             syncSettingsStore.settingsFlow.collect { settings ->
                 _syncUiState.value = settings.toUiState()
+            }
+        }
+        viewModelScope.launch {
+            repository.getMemoTags().collect { tags ->
+                _tagSettingsUiState.value = _tagSettingsUiState.value.copy(tags = tags.map { it.name })
             }
         }
     }
@@ -140,6 +153,20 @@ class BackupViewModel @Inject constructor(
             }.onFailure { e ->
                 _message.value = "シリーズ統合に失敗しました: ${e.message}"
             }
+        }
+    }
+
+    fun updateNewTagName(value: String) {
+        _tagSettingsUiState.value = _tagSettingsUiState.value.copy(newTagName = value)
+    }
+
+    fun addTag() {
+        val name = _tagSettingsUiState.value.newTagName.trim()
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            val added = repository.addMemoTag(name)
+            _tagSettingsUiState.value = _tagSettingsUiState.value.copy(newTagName = "")
+            _message.value = if (added) "タグを追加しました" else "同じ名前のタグがあります"
         }
     }
 

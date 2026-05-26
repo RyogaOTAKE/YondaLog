@@ -4,6 +4,7 @@ import com.yondalog.data.model.BackupJson
 import com.yondalog.data.model.BookEntity
 import com.yondalog.data.model.MemoBookCrossRef
 import com.yondalog.data.model.MemoEntity
+import com.yondalog.data.model.MemoTagEntity
 import com.yondalog.data.model.SyncDeletedItem
 
 class SyncMerger {
@@ -21,6 +22,8 @@ class SyncMerger {
         val remoteBooks = remote.books.associateBy { it.id }
         val localMemos = local.memos.associateBy { it.id }
         val remoteMemos = remote.memos.associateBy { it.id }
+        val localTags = local.tags.associateBy { it.name }
+        val remoteTags = remote.tags.associateBy { it.name }
         val localMemoBooks = local.memoBooks.associateBy { memoBookKey(it.memoId, it.bookId) }
         val remoteMemoBooks = remote.memoBooks.associateBy { memoBookKey(it.memoId, it.bookId) }
 
@@ -59,11 +62,14 @@ class SyncMerger {
             mergedBooks.any { it.id == memoBook.bookId } && mergedMemos.any { it.id == memoBook.memoId }
         }
 
+        val mergedTags = mergeTags(localTags, remoteTags)
+
         val mergedBackup = BackupJson(
-            version = 2,
+            version = 3,
             exportedAt = maxOf(local.exportedAt, remote.exportedAt),
             books = mergedBooks.sortedBy { it.id },
             memos = mergedMemos.sortedBy { it.id },
+            tags = mergedTags.sortedWith(compareBy<MemoTagEntity> { it.createdAt }.thenBy { it.name }),
             memoBooks = mergedMemoBooks.sortedBy { memoBookKey(it.memoId, it.bookId) },
             deletedItems = mergedDeleted.values.sortedWith(
                 compareBy<SyncDeletedItem> { it.type }
@@ -215,9 +221,26 @@ class SyncMerger {
         return merged
     }
 
+    private fun mergeTags(
+        localItems: Map<String, MemoTagEntity>,
+        remoteItems: Map<String, MemoTagEntity>
+    ): List<MemoTagEntity> {
+        return (localItems.keys + remoteItems.keys).mapNotNull { name ->
+            val localItem = localItems[name]
+            val remoteItem = remoteItems[name]
+            when {
+                localItem == null -> remoteItem
+                remoteItem == null -> localItem
+                localItem.updatedAt >= remoteItem.updatedAt -> localItem
+                else -> remoteItem
+            }
+        }
+    }
+
     private fun isSameBackup(a: BackupJson, b: BackupJson): Boolean {
         return sameBooks(a.books, b.books)
             && sameMemos(a.memos, b.memos)
+            && sameTags(a.tags, b.tags)
             && sameMemoBooks(a.memoBooks, b.memoBooks)
             && sameDeletedItems(a.deletedItems, b.deletedItems)
     }
@@ -231,6 +254,12 @@ class SyncMerger {
     private fun sameMemos(a: List<MemoEntity>, b: List<MemoEntity>): Boolean {
         val mapA = a.associateBy { it.id }
         val mapB = b.associateBy { it.id }
+        return mapA == mapB
+    }
+
+    private fun sameTags(a: List<MemoTagEntity>, b: List<MemoTagEntity>): Boolean {
+        val mapA = a.associateBy { it.name }
+        val mapB = b.associateBy { it.name }
         return mapA == mapB
     }
 

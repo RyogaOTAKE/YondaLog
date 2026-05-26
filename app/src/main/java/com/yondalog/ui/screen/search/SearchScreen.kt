@@ -93,6 +93,14 @@ fun SearchScreen(
                     items(uiState.results, key = { it.memo.id }) { memo ->
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(16.dp)) {
+                                if (!memo.memo.tagName.isNullOrBlank()) {
+                                    Text(
+                                        text = memo.memo.tagName,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                }
                                 Text(memo.memo.body, style = MaterialTheme.typography.bodyLarge)
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

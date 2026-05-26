@@ -4,12 +4,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,7 +40,7 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 fun BackupScreen(
     onBooks: () -> Unit,
     onMemos: () -> Unit,
@@ -44,7 +50,9 @@ fun BackupScreen(
     val context = LocalContext.current
     val message by viewModel.message.collectAsState()
     val syncUiState by viewModel.syncUiState.collectAsState()
+    val tagSettingsUiState by viewModel.tagSettingsUiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scrollState = rememberScrollState()
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -118,6 +126,7 @@ fun BackupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -158,6 +167,38 @@ fun BackupScreen(
             )
             Button(onClick = { viewModel.mergeSeries() }) {
                 Text("シリーズを統合する")
+            }
+
+            HorizontalDivider()
+
+            Text(
+                "メモタグ",
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (tagSettingsUiState.tags.isEmpty()) {
+                Text("タグがありません", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    tagSettingsUiState.tags.forEach { tag ->
+                        AssistChip(onClick = {}, label = { Text(tag) })
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = tagSettingsUiState.newTagName,
+                onValueChange = viewModel::updateNewTagName,
+                label = { Text("新規タグ") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = { viewModel.addTag() },
+                enabled = tagSettingsUiState.newTagName.trim().isNotBlank()
+            ) {
+                Text("タグを追加")
             }
 
             HorizontalDivider()

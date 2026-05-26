@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +55,7 @@ fun MemoFormScreen(
     uiState: MemoFormState,
     onBack: () -> Unit,
     onBodyChange: (String) -> Unit,
+    onSelectTag: (String?) -> Unit,
     onToggleBook: (String) -> Unit,
     onSave: () -> Unit,
     onDelete: (() -> Unit)? = null,
@@ -64,6 +66,7 @@ fun MemoFormScreen(
 ) {
     val selectedCount = uiState.selectedBookIds.size
     val menuExpanded = remember { mutableStateOf(false) }
+    val tagMenuExpanded = remember { mutableStateOf(false) }
     val showSelectionDialog = remember { mutableStateOf(false) }
     var selectionQuery by remember { mutableStateOf("") }
     val filteredAvailableBooks = uiState.availableBooks.filter { book ->
@@ -172,6 +175,34 @@ fun MemoFormScreen(
                 maxLines = 12,
                 modifier = textFieldModifier
             )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("タグ", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(onClick = { tagMenuExpanded.value = true }) {
+                    Text(uiState.selectedTagName ?: "タグなし")
+                }
+                DropdownMenu(
+                    expanded = tagMenuExpanded.value,
+                    onDismissRequest = { tagMenuExpanded.value = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("タグなし") },
+                        onClick = {
+                            tagMenuExpanded.value = false
+                            onSelectTag(null)
+                        }
+                    )
+                    uiState.availableTags.forEach { tag ->
+                        DropdownMenuItem(
+                            text = { Text(tag.name) },
+                            onClick = {
+                                tagMenuExpanded.value = false
+                                onSelectTag(tag.name)
+                            }
+                        )
+                    }
+                }
+            }
 
             if (selectionMode == BookSelectionMode.INLINE) {
                 Text("関連本", style = MaterialTheme.typography.titleLarge)

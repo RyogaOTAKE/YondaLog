@@ -3,6 +3,8 @@ package com.yondalog.ui.screen.memo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +50,7 @@ fun MemoEditScreen(
             uiState = uiState,
             onBack = onBack,
             onBodyChange = viewModel::updateBody,
+            onSelectTag = viewModel::selectTag,
             onToggleBook = viewModel::toggleBookSelection,
             onSave = { viewModel.save(onSaved) },
             onDelete = { viewModel.delete(onDeleted) },
@@ -60,6 +63,7 @@ fun MemoEditScreen(
         MemoReadOnlyScreen(
             title = "メモ",
             body = uiState.body,
+            tagName = uiState.selectedTagName,
             onBack = onBack,
             onEnterEdit = { isEditing.value = true },
             onDelete = { viewModel.delete(onDeleted) },
@@ -77,6 +81,7 @@ fun MemoEditScreen(
 private fun MemoReadOnlyScreen(
     title: String,
     body: String,
+    tagName: String?,
     onBack: () -> Unit,
     onEnterEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -140,6 +145,14 @@ private fun MemoReadOnlyScreen(
                 .verticalScroll(scrollState)
                 .clickable { onEnterEdit() }
         ) {
+            if (!tagName.isNullOrBlank()) {
+                Text(
+                    text = tagName,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
             Text(
                 if (body.isBlank()) "読み込み中..." else body,
                 style = MaterialTheme.typography.bodyLarge

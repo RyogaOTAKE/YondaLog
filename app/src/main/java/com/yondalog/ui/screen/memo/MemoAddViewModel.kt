@@ -24,12 +24,15 @@ class MemoAddViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val books = repository.getAllBooksOnce()
+            val tags = repository.getMemoTagsOnce()
             val selected = initialBookId?.let { setOf(it) } ?: emptySet()
-            _uiState.update { it.copy(availableBooks = books, selectedBookIds = selected) }
+            _uiState.update { it.copy(availableBooks = books, availableTags = tags, selectedBookIds = selected) }
         }
     }
 
     fun updateBody(value: String) = update { it.copy(body = value) }
+
+    fun selectTag(tagName: String?) = update { it.copy(selectedTagName = tagName) }
 
     fun toggleBookSelection(bookId: String) {
         update { state ->
@@ -55,7 +58,7 @@ class MemoAddViewModel @Inject constructor(
         }
         update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
-            repository.addMemo(current.body.trim(), current.selectedBookIds.toList())
+            repository.addMemo(current.body.trim(), current.selectedBookIds.toList(), current.selectedTagName)
             update { it.copy(isSaving = false) }
             onSaved()
         }

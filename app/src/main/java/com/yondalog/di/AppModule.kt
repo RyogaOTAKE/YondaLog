@@ -6,6 +6,7 @@ import com.yondalog.data.dao.BookDao
 import com.yondalog.data.dao.CrossRefDao
 import com.yondalog.data.dao.DeletedItemDao
 import com.yondalog.data.dao.MemoDao
+import com.yondalog.data.dao.MemoTagDao
 import com.yondalog.data.db.AppDatabase
 import com.yondalog.data.metadata.BookMetadataService
 import com.yondalog.data.sync.SyncSettingsStore
@@ -29,6 +30,7 @@ object AppModule {
             .addMigrations(AppDatabase.MIGRATION_1_2)
             .addMigrations(AppDatabase.MIGRATION_2_3)
             .addMigrations(AppDatabase.MIGRATION_3_4)
+            .addMigrations(AppDatabase.MIGRATION_4_5)
             .fallbackToDestructiveMigration()
             .build()
     }
@@ -38,6 +40,9 @@ object AppModule {
 
     @Provides
     fun provideMemoDao(database: AppDatabase): MemoDao = database.memoDao()
+
+    @Provides
+    fun provideMemoTagDao(database: AppDatabase): MemoTagDao = database.memoTagDao()
 
     @Provides
     fun provideCrossRefDao(database: AppDatabase): CrossRefDao = database.crossRefDao()

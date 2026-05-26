@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 data class MemoEntity(
     @PrimaryKey val id: String,
     val body: String,
+    val tagName: String? = null,
     val createdAt: Long,
     val updatedAt: Long
 )

@@ -104,6 +104,14 @@ fun MemoListScreen(
                                 .clickable { onMemoClick(memo.memo.id) }
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
+                                if (!memo.memo.tagName.isNullOrBlank()) {
+                                    Text(
+                                        text = memo.memo.tagName,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                }
                                 Text(memo.memo.body, style = MaterialTheme.typography.bodyLarge)
                                 if (memo.books.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(8.dp))

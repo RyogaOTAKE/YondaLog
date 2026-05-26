@@ -5,14 +5,17 @@ import com.yondalog.data.dao.BookDao
 import com.yondalog.data.dao.CrossRefDao
 import com.yondalog.data.dao.DeletedItemDao
 import com.yondalog.data.dao.MemoDao
+import com.yondalog.data.dao.MemoTagDao
 import com.yondalog.data.db.AppDatabase
 import com.yondalog.data.model.BackupJson
 import com.yondalog.data.model.BookCard
 import com.yondalog.data.model.BookEntity
 import com.yondalog.data.model.BookStatus
 import com.yondalog.data.model.KindleItem
+import com.yondalog.data.model.DefaultMemoTags
 import com.yondalog.data.model.MemoBookCrossRef
 import com.yondalog.data.model.MemoEntity
+import com.yondalog.data.model.MemoTagEntity
 import com.yondalog.data.model.MemoWithBooks
 import com.yondalog.data.model.MonthlyBookCount
 import com.yondalog.data.model.SyncDeletedItem
@@ -22,6 +25,7 @@ import com.yondalog.data.sync.SyncSettingsStore
 import com.yondalog.domain.ReadingLogRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
@@ -32,6 +36,7 @@ class ReadingLogRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val bookDao: BookDao,
     private val memoDao: MemoDao,
+    private val memoTagDao: MemoTagDao,
     private val crossRefDao: CrossRefDao,
     private val deletedItemDao: DeletedItemDao,
     private val syncSettingsStore: SyncSettingsStore,
@@ -67,6 +72,26 @@ class ReadingLogRepositoryImpl @Inject constructor(
 
     override suspend fun getMemoWithBooks(memoId: String): MemoWithBooks? = withContext(Dispatchers.IO) {
         memoDao.getMemoWithBooks(memoId)
+    }
+
+    override fun getMemoTags(): Flow<List<MemoTagEntity>> {
+        return memoTagDao.getAllFlow().onStart { ensureDefaultMemoTags() }
+    }
+
+    override suspend fun getMemoTagsOnce(): List<MemoTagEntity> = withContext(Dispatchers.IO) {
+        ensureDefaultMemoTags()
+        memoTagDao.getAll()
+    }
+
+    override suspend fun addMemoTag(name: String): Boolean = withContext(Dispatchers.IO) {
+        val normalized = name.trim()
+        if (normalized.isBlank()) return@withContext false
+        val now = System.currentTimeMillis()
+        val inserted = memoTagDao.insert(MemoTagEntity(name = normalized, createdAt = now, updatedAt = now)) != -1L
+        if (inserted) {
+            recordLocalChange(now)
+        }
+        inserted
     }
 
     override suspend fun addBook(
@@ -130,11 +155,12 @@ class ReadingLogRepositoryImpl @Inject constructor(
         recordLocalChange(now)
     }
 
-    override suspend fun addMemo(body: String, bookIds: List<String>): String = withContext(Dispatchers.IO) {
+    override suspend fun addMemo(body: String, bookIds: List<String>, tagName: String?): String = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val memo = MemoEntity(
             id = UUID.randomUUID().toString(),
             body = body,
+            tagName = tagName?.takeIf { it.isNotBlank() },
             createdAt = now,
             updatedAt = now
         )
@@ -151,14 +177,18 @@ class ReadingLogRepositoryImpl @Inject constructor(
         memo.id
     }
 
-    override suspend fun updateMemo(memoId: String, body: String, bookIds: List<String>) = withContext(Dispatchers.IO) {
+    override suspend fun updateMemo(memoId: String, body: String, bookIds: List<String>, tagName: String?) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         var didUpdate = false
         database.withTransaction {
             val existing = memoDao.getById(memoId) ?: return@withTransaction
             didUpdate = true
             val beforeBookIds = crossRefDao.getBookIdsForMemo(memoId)
-            val updated = existing.copy(body = body, updatedAt = now)
+            val updated = existing.copy(
+                body = body,
+                tagName = tagName?.takeIf { it.isNotBlank() },
+                updatedAt = now
+            )
             memoDao.update(updated)
             crossRefDao.deleteByMemoId(memoId)
             crossRefDao.insertAll(bookIds.map { MemoBookCrossRef(memoId, it, now) })
@@ -214,13 +244,15 @@ class ReadingLogRepositoryImpl @Inject constructor(
     override suspend fun exportBackup(): BackupJson = withContext(Dispatchers.IO) {
         val books = bookDao.getAll()
         val memos = memoDao.getAll()
+        val tags = getMemoTagsOnce()
         val memoBooks = crossRefDao.getAll()
         val deletedItems = deletedItemDao.getAll()
         BackupJson(
-            version = 2,
+            version = 3,
             exportedAt = System.currentTimeMillis(),
             books = books,
             memos = memos,
+            tags = tags,
             memoBooks = memoBooks,
             deletedItems = deletedItems
         )
@@ -232,8 +264,11 @@ class ReadingLogRepositoryImpl @Inject constructor(
             memoDao.deleteAll()
             bookDao.deleteAll()
             deletedItemDao.deleteAll()
+            memoTagDao.deleteAll()
             bookDao.insertAll(backup.books)
             memoDao.insertAll(backup.memos)
+            memoTagDao.insertAll(backup.tags)
+            ensureDefaultMemoTags()
             crossRefDao.insertAll(backup.memoBooks)
             deletedItemDao.insertAll(backup.deletedItems)
         }
@@ -363,6 +398,11 @@ class ReadingLogRepositoryImpl @Inject constructor(
     private suspend fun recordLocalChange(now: Long) {
         syncSettingsStore.markDirty(now)
         syncManager.enqueueForLocalChange()
+    }
+
+    private suspend fun ensureDefaultMemoTags() {
+        val now = System.currentTimeMillis()
+        memoTagDao.insertAll(DefaultMemoTags.map { MemoTagEntity(name = it, createdAt = now, updatedAt = now) })
     }
 
     private fun resolveMergedStatus(statuses: List<BookStatus>): BookStatus = when {

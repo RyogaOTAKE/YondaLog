@@ -6,6 +6,7 @@ import com.yondalog.data.model.BookEntity
 import com.yondalog.data.model.BookStatus
 import com.yondalog.data.model.KindleItem
 import com.yondalog.data.model.MemoEntity
+import com.yondalog.data.model.MemoTagEntity
 import com.yondalog.data.model.MemoWithBooks
 import com.yondalog.data.model.MonthlyBookCount
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,9 @@ interface ReadingLogRepository {
     fun getMemosForBook(bookId: String): Flow<List<MemoWithBooks>>
     suspend fun getMemoById(memoId: String): MemoEntity?
     suspend fun getMemoWithBooks(memoId: String): MemoWithBooks?
+    fun getMemoTags(): Flow<List<MemoTagEntity>>
+    suspend fun getMemoTagsOnce(): List<MemoTagEntity>
+    suspend fun addMemoTag(name: String): Boolean
     suspend fun addBook(
         title: String,
         author: String?,
@@ -30,8 +34,8 @@ interface ReadingLogRepository {
     ): String
     suspend fun updateBook(book: BookEntity)
     suspend fun deleteBookWithPolicy(bookId: String)
-    suspend fun addMemo(body: String, bookIds: List<String>): String
-    suspend fun updateMemo(memoId: String, body: String, bookIds: List<String>)
+    suspend fun addMemo(body: String, bookIds: List<String>, tagName: String?): String
+    suspend fun updateMemo(memoId: String, body: String, bookIds: List<String>, tagName: String?)
     suspend fun deleteMemo(memoId: String)
     suspend fun searchMemos(query: String, bookId: String?): List<MemoWithBooks>
     suspend fun getAllMemosWithBooks(): List<MemoWithBooks>
