@@ -3,6 +3,18 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Android 11 以降のパッケージ可視性制限に対応するため、
+         購入検討中の本を探す際に起動する対象を宣言します。 -->
+    <queries>
+        <!-- Web リンクを開くブラウザ アプリです。 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <!-- メルカリ アプリを直接起動するためのパッケージ指定です。 -->
+        <package android:name="com.kouzoh.mercari" />
+    </queries>
+
     <application
         android:name=".YondaLogApplication"
         android:allowBackup="true"
