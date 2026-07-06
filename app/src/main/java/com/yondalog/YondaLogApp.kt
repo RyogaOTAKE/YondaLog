@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -27,6 +28,8 @@ import com.yondalog.ui.screen.search.SearchScreen
 import com.yondalog.ui.screen.search.SearchViewModel
 import com.yondalog.ui.screen.stats.StatsScreen
 import com.yondalog.ui.theme.YondaLogTheme
+import com.yondalog.ui.util.MarketplaceSearch
+import com.yondalog.ui.util.openExternalUrl
 
 @Composable
 fun YondaLogApp(sharedText: String?) {
@@ -73,6 +76,7 @@ fun YondaLogApp(sharedText: String?) {
             ) {
                 val viewModel: BookDetailViewModel = hiltViewModel()
                 val uiState = viewModel.uiState.collectAsStateWithLifecycle()
+                val context = LocalContext.current
                 BookDetailScreen(
                     uiState = uiState.value,
                     onBack = { navController.popBackStack() },
@@ -80,6 +84,19 @@ fun YondaLogApp(sharedText: String?) {
                     onDelete = { viewModel.deleteBook { navController.popBackStack() } },
                     onMemoClick = { memoId -> navController.navigate("${NavRoutes.MEMO_EDIT}/$memoId") },
                     onAddMemo = { bookId -> navController.navigate("${NavRoutes.MEMO_ADD}?bookId=$bookId") },
+                    onSearchMercari = {
+                        uiState.value.book?.let { book ->
+                            context.openExternalUrl(
+                                MarketplaceSearch.mercariUrl(book),
+                                preferredPackage = MarketplaceSearch.MERCARI_PACKAGE
+                            )
+                        }
+                    },
+                    onSearchAmazon = {
+                        uiState.value.book?.let { book ->
+                            context.openExternalUrl(MarketplaceSearch.amazonUrl(book))
+                        }
+                    },
                     onBooks = { navController.navigate(NavRoutes.HOME) },
                     onMemos = { navController.navigate(NavRoutes.MEMO_LIST) },
                     onStats = { navController.navigate(NavRoutes.STATS) },

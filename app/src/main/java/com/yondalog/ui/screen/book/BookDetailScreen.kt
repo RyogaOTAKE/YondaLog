@@ -23,6 +23,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +32,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yondalog.data.model.BookStatus
 import com.yondalog.data.model.label
 import com.yondalog.ui.screen.common.BottomNavBar
 import com.yondalog.ui.screen.common.BottomTab
@@ -48,6 +50,8 @@ fun BookDetailScreen(
     onDelete: () -> Unit,
     onMemoClick: (String) -> Unit,
     onAddMemo: (String) -> Unit,
+    onSearchMercari: () -> Unit,
+    onSearchAmazon: () -> Unit,
     onBooks: () -> Unit,
     onMemos: () -> Unit,
     onStats: () -> Unit,
@@ -121,6 +125,29 @@ fun BookDetailScreen(
             Text("登録日: ${formatDateOnly(book.createdAt)}")
             Text("読了日: ${book.finishedAt?.let(::formatDateOnly) ?: "-"}")
             Spacer(modifier = Modifier.height(16.dp))
+
+            if (book.status == BookStatus.CONSIDERING_PURCHASE) {
+                Text("この本を探す", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onSearchMercari,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("メルカリで探す")
+                    }
+                    OutlinedButton(
+                        onClick = onSearchAmazon,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Amazon で探す")
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
